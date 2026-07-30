@@ -4,3 +4,9 @@ logs/
 __pycache__/
 *.pyc
 .dbt/
+.pytest_cache/
+.user.yml
+yolov8n.pt
+*.duckdb
+.tmp_dagster*
+target/

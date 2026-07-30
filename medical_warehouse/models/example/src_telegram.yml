@@ -5,3 +5,4 @@ sources:
     schema: raw
     tables:
       - name: telegram_messages
+      - name: image_detections

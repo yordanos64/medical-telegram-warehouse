@@ -1,11 +1,12 @@
 # Ethiopian Medical Telegram Data Warehouse & Analytics Platform
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![Ultralytics YOLOv8](https://img.shields.io/badge/YOLOv8-Computer%20Vision-red.svg)](https://github.com/ultralytics/ultralytics)
+[![Dagster](https://img.shields.io/badge/Dagster-Orchestration-purple.svg)](https://dagster.io)
 [![dbt](https://img.shields.io/badge/dbt-DuckDB-orange.svg)](https://getdbt.com)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-green.svg)](https://fastapi.tiangolo.com)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-An end-to-end data engineering pipeline and analytical warehouse for collecting, processing, transforming, and serving Ethiopian Telegram channel data across medical, pharmaceutical, and cosmetic sectors.
+An end-to-end data engineering platform and analytical warehouse for collecting, processing, enriching, orchestrating, and serving Ethiopian medical, pharmaceutical, and cosmetic channel data.
 
 ---
 
@@ -13,59 +14,68 @@ An end-to-end data engineering pipeline and analytical warehouse for collecting,
 
 ```
 +--------------------------+     +--------------------------+     +--------------------------+
-|  Telegram Channels       |     |  Data Lake Ingestion     |     |  DuckDB Raw Storage      |
+|  Telegram Channels       |     |  Data Lake Ingestion     |     |  DuckDB Storage          |
 |  - CheMed12              | --> |  - src/scraper.py        | --> |  - raw.telegram_messages |
-|  - LobeliaCosmetics      |     |  - JSON & JPG artifacts  |     |  - src/load_to_duckdb.py |
+|  - LobeliaCosmetics      |     |  - JSON & JPG artifacts  |     |  - raw.image_detections  |
 |  - tikvahpharma          |     +--------------------------+     +--------------------------+
-|  - et_medicine           |                                                   |
-+--------------------------+                                                   v
-                                                                  +--------------------------+
-+--------------------------+     +--------------------------+     |  dbt Transformation Layer|
-|  FastAPI Analytical API  | <---|  Analytical Marts        | <---|  - stg_messages (view)   |
-|  - /api/channel-         |     |  - dim_channels (table)  |     |  - profiles.yml          |
-|    performance           |     |  - fact_post_performance |     |  - dbt_project.yml       |
-+--------------------------+     +--------------------------+     +--------------------------+
+|  - et_medicine           |                  |                                |
++--------------------------+                  v                                v
+                                   +--------------------+            +--------------------------+
+                                   |  YOLOv8 Vision     |            |  dbt Transformation      |
+                                   |  Enrichment Engine | ---------> |  - stg_messages (view)   |
+                                   |  - yolo_enrichment |            |  - stg_image_detections  |
+                                   +--------------------+            |  - dim_channels (table)  |
+                                                                     |  - fact_post_performance |
+                                                                     |  - fact_image_enrichment |
+                                                                     +--------------------------+
+                                                                                   |
++--------------------------+     +--------------------------+                      |
+|  FastAPI Analytical API  | <---|  Dagster Orchestrator    | <--------------------+
+|  - /api/channel-perfor.. |     |  - SDAs (Scrape->Load->  |
+|  - /api/search/messages  |     |    YOLO->dbt->Quality)   |
+|  - /api/image-detections |     +--------------------------+
+|  - /api/products/summary |
+|  - /api/engagement-trends|
++--------------------------+
 ```
 
 ---
 
 ## 🚀 Quick Start Guide
 
-### 1. Installation & Environment Setup
+### 1. Installation & Dependencies
 ```bash
 git clone https://github.com/yordanos64/medical-telegram-warehouse.git
 cd medical-telegram-warehouse
 
-# Install dependencies
 pip install -r requirements.txt
 ```
 
-### 2. Ingest Data Lake & Load to DuckDB
+### 2. Full Dagster Pipeline Orchestration
+Run all pipeline steps (*Scrape $\rightarrow$ Raw Load $\rightarrow$ YOLO Vision $\rightarrow$ dbt Marts $\rightarrow$ Data Quality Assertions*) via Dagster:
 ```bash
-# Scraping / raw data lake population
-python3 src/scraper.py
-
-# Ingest JSON files into DuckDB raw storage
-python3 src/load_to_duckdb.py
+PYTHONPATH=. dagster asset materialize -m orchestration --select "*"
 ```
 
-### 3. Run dbt Transformations
-```bash
-cd medical_warehouse
-dbt run --profiles-dir ..
-```
-
-### 4. Launch FastAPI Analytical Gateway
+### 3. Launch FastAPI Analytics Gateway
 ```bash
 uvicorn api.main:app --reload --port 8000
 ```
-Access endpoint: `http://localhost:8000/api/channel-performance`
+Interactive API Documentation: `http://localhost:8000/docs`
+
+#### API Endpoints Summary:
+- `GET /`: Health check status
+- `GET /api/channel-performance`: Channel metrics & engagement breakdown
+- `GET /api/search/messages`: Full-text message search query endpoint
+- `GET /api/image-detections`: Aggregated YOLO object detection summary
+- `GET /api/products/summary`: High-confidence product vision analytics
+- `GET /api/engagement-trends`: Leaderboard of top-engaging posts
 
 ---
 
 ## 🧪 Automated Testing
 
-Execute unit and integration tests across data lake generation and DuckDB transformations:
+Execute the complete test suite:
 ```bash
 PYTHONPATH=. pytest -v
 ```
@@ -74,4 +84,4 @@ PYTHONPATH=. pytest -v
 
 ## 📄 Technical Report
 
-For detailed architecture diagrams, mathematical engagement formulas, schema configurations, and verification logs, read the full technical report in [REPORT.md](file:///home/yordanos/Documents/medical%20telegram%20warehouse/REPORT.md).
+For full architectural diagrams, mathematical engagement formulas, dbt model definitions, and empirical test logs, see [REPORT.md](file:///home/yordanos/Documents/medical%20telegram%20warehouse/REPORT.md).
